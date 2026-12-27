@@ -2,6 +2,7 @@
     'use strict';
 
     const PAGE_SIZE = 20;
+    const LIST_STATE_KEY = 'feixueba_list_state';
     const numberFormat = new Intl.NumberFormat('zh-CN');
     const fmt = (value) => numberFormat.format(value);
 
@@ -67,6 +68,34 @@
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
+    function saveListState(tid) {
+        try {
+            sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
+                tid: String(tid || ''),
+                page: state.page,
+                query: state.query,
+                sort: state.sort,
+                media: state.media,
+                scrollY: window.scrollY,
+                ts: Date.now()
+            }));
+        } catch (error) {
+            console.warn('saveListState failed', error);
+        }
+    }
+
+    function loadListState() {
+        try {
+            const raw = sessionStorage.getItem(LIST_STATE_KEY);
+            if (!raw) return null;
+            sessionStorage.removeItem(LIST_STATE_KEY);
+            const saved = JSON.parse(raw);
+            return saved && saved.tid ? saved : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
     async function fetchJSON(url, cache = 'default') {
         const response = await fetch(url, { cache });
         if (!response.ok) {
@@ -83,7 +112,7 @@
         const lastTime = formatTime(thread.last_post_time || thread.first_post_time);
         const lastTitle = thread.last_post_time || thread.first_post_time || '';
 
-        return `<a class="thread-item" href="thread.html?id=${encodeURIComponent(thread.id)}">
+        return `<a class="thread-item" data-tid="${escapeHtml(thread.id)}" href="thread.html?id=${encodeURIComponent(thread.id)}">
             <div class="thread-grid">
                 <div class="thread-meta">
                     <span class="thread-replies">${fmt(replies)}<small>回覆</small></span>
@@ -419,6 +448,22 @@
                 el.pageGo.click();
             }
         });
+
+        el.list.addEventListener('click', (event) => {
+            const link = event.target.closest('.thread-item');
+            if (!link) return;
+            saveListState(link.dataset.tid || '');
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                try {
+                    sessionStorage.removeItem(LIST_STATE_KEY);
+                } catch (error) {
+                    // ignore
+                }
+            }
+        });
     }
 
     async function init() {
@@ -450,9 +495,42 @@
                 el.pageMeta.textContent = parts.join(' · ');
             }
 
-            const requestedPage = Number(new URL(window.location.href).searchParams.get('page'));
-            state.page = Number.isFinite(requestedPage) && requestedPage >= 1 ? Math.floor(requestedPage) : 1;
+            const saved = loadListState();
+            let anchorTid = null;
+            if (saved) {
+                state.query = saved.query || '';
+                state.sort = saved.sort || 'last';
+                state.media = saved.media || '';
+                el.search.value = state.query;
+                state.sorted = sortThreads(state.threads, state.sort);
+                setSegment(el.sortFilter, 'sort', state.sort);
+                setSegment(el.mediaFilter, 'media', state.media);
+                updateResetVisibility();
+                state.page = Number(saved.page) || 1;
+                anchorTid = saved.tid;
+            } else {
+                const requestedPage = Number(new URL(window.location.href).searchParams.get('page'));
+                state.page = Number.isFinite(requestedPage) && requestedPage >= 1 ? Math.floor(requestedPage) : 1;
+            }
+
+            if (state.query.trim() || state.media) {
+                const terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+                state.filtered = state.sorted.filter((thread) => matchThread(thread, terms));
+            } else {
+                state.filtered = null;
+            }
+
             renderPage();
+
+            if (anchorTid) {
+                window.requestAnimationFrame(() => {
+                    const node = el.list.querySelector(`.thread-item[data-tid="${CSS.escape(anchorTid)}"]`);
+                    if (!node) return;
+                    node.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                    node.classList.add('is-highlighted');
+                    window.setTimeout(() => node.classList.remove('is-highlighted'), 2600);
+                });
+            }
         } catch (error) {
             console.error(error);
             showError('存档读取失败', '请确认 data 目录与页面一起部署，然后重试。', () => init());

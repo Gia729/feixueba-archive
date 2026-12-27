@@ -1,5 +1,25 @@
 /* 飞雪吧精品帖存档 —— 在 archive.css 基础上补充的样式（沿用同一套变量与视觉语言） */
 
+/* ---------- 返回按钮组（thread.html 页头） ---------- */
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.page-actions .back-link {
+    margin-bottom: 0;
+}
+
+/* 从阅读页返回列表时，短暂高亮刚才点击的帖子 */
+.thread-item.is-highlighted {
+    background: var(--ice-faint);
+    transition: background 0.3s ease;
+}
+
 /* ---------- 帖子列表（index.html） ---------- */
 
 .thread-list {

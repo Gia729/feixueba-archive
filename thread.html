@@ -5,19 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>帖子 · 飞雪档案馆</title>
     <meta name="description" content="飞雪吧精品帖存档，按原帖顺序阅读楼层与楼中楼。">
-    <link rel="stylesheet" href="assets/archive.css?v=20261227">
-    <link rel="stylesheet" href="assets/extra.css?v=20261227">
+    <link rel="stylesheet" href="assets/archive.css?v=20261228">
+    <link rel="stylesheet" href="assets/extra.css?v=20261228">
 </head>
 <body class="archive-page">
     <header class="masthead">
         <div class="shell">
             <div class="page-head">
-                <a class="back-link" href="index.html">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M19 12H5M11 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"></path>
-                    </svg>
-                    <span>返回精品帖列表</span>
-                </a>
+                <div class="page-actions">
+                    <a class="back-link" id="back-list-link" href="index.html">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M19 12H5M11 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>返回精品帖列表</span>
+                    </a>
+                    <a class="back-link" id="back-prev-link" href="index.html">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M19 12H5M11 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>返回上一页</span>
+                    </a>
+                </div>
                 <h1 id="thread-title">正在加载…</h1>
                 <p class="page-subtitle" id="thread-subtitle"></p>
                 <p class="page-meta" id="thread-meta"></p>
@@ -146,6 +154,6 @@
         <div class="shell noscript">此页需要 JavaScript 才能分页加载楼层。</div>
     </noscript>
 
-    <script src="assets/reader.js?v=20261227"></script>
+    <script src="assets/reader.js?v=20261228"></script>
 </body>
 </html>
