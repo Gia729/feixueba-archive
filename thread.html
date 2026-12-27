@@ -82,9 +82,11 @@
                             <input type="date" id="to-date" class="date-native" tabindex="-1" aria-hidden="true">
                         </span>
                     </div>
-                    <div class="segmented" id="media-filter" role="group" aria-label="图片筛选">
-                        <button type="button" class="segment is-active" data-media="" aria-pressed="true">不限图片</button>
-                        <button type="button" class="segment" data-media="yes" aria-pressed="false">含图片链接</button>
+                    <div class="segmented" id="media-filter" role="group" aria-label="图片与链接筛选">
+                        <button type="button" class="segment is-active" data-media="" aria-pressed="true">不限</button>
+                        <button type="button" class="segment" data-media="image" aria-pressed="false">含图片</button>
+                        <button type="button" class="segment" data-media="link" aria-pressed="false">含链接</button>
+                        <button type="button" class="segment" data-media="any" aria-pressed="false">只看含图/链接</button>
                     </div>
                     <button type="button" class="text-button reset-button" id="reset-filters" hidden>清空筛选</button>
                 </div>

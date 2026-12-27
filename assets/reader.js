@@ -5,6 +5,7 @@
     const numberFormat = new Intl.NumberFormat('zh-CN');
     const fmt = (value) => numberFormat.format(value);
     const URL_RE = /(?:https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|thread\.html\?id=\d+)/g;
+    const LINK_RE = /(?:https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|thread\.html\?id=\d+)/;
     const IMAGE_RE = /https?:\/\/\S+?\.(?:jpe?g|png|gif|bmp|webp)/i;
     const TRAILING_PUNCTUATION_RE = /[)\].,;:!?]+$/;
 
@@ -247,7 +248,7 @@
 
         el.postList.innerHTML = `<div class="list-state">
             <strong>没有符合条件的楼层</strong>
-            <p>试试更短的关键词，或清空日期与图片筛选。</p>
+            <p>试试更短的关键词，或清空日期与图片/链接筛选。</p>
             <button type="button" class="text-button" data-empty-reset>清空筛选</button>
         </div>`;
         el.postList.querySelector('[data-empty-reset]')?.addEventListener('click', () => resetFilters(), { once: true });
@@ -423,6 +424,14 @@
         el.filterToggle?.classList.toggle('has-active', active);
     }
 
+    function hasImages(post) {
+        return (Array.isArray(post.images) && post.images.length > 0) || IMAGE_RE.test(post.content || '');
+    }
+
+    function hasLinks(post) {
+        return LINK_RE.test(post.content || '');
+    }
+
     function matchPost(post, terms) {
         if (state.op && !isOpPost(post)) return false;
 
@@ -430,7 +439,9 @@
         if (state.from && day < state.from) return false;
         if (state.to && day > state.to) return false;
 
-        if (state.media === 'yes' && !IMAGE_RE.test(post.content || '')) return false;
+        if (state.media === 'image' && !hasImages(post)) return false;
+        if (state.media === 'link' && !hasLinks(post)) return false;
+        if (state.media === 'any' && !hasImages(post) && !hasLinks(post)) return false;
 
         if (terms.length) {
             const haystack = `${post.content || ''}\n${postAuthor(post)}`.toLowerCase();
