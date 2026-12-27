@@ -273,7 +273,8 @@
     }
 
     function matchThread(thread, terms) {
-        if (state.media === 'any' && !(thread.has_images || thread.has_links)) return false;
+        if (state.media === 'image' && !thread.has_images) return false;
+        if (state.media === 'link' && !thread.has_links) return false;
         if (!terms.length) return true;
         const haystack = `${thread.title || ''}\n${thread.author || ''}\n${thread.excerpt || ''}\n${thread.id || ''}`.toLowerCase();
         return terms.every((term) => haystack.includes(term));
