@@ -10,6 +10,7 @@
         filterToggle: document.getElementById('filter-toggle'),
         search: document.getElementById('search-input'),
         sortFilter: document.getElementById('sort-filter'),
+        mediaFilter: document.getElementById('media-filter'),
         resetFilters: document.getElementById('reset-filters'),
         filterStatus: document.getElementById('filter-status'),
         results: document.getElementById('results'),
@@ -36,6 +37,7 @@
         filtered: null,
         query: '',
         sort: 'last',
+        media: '',
         page: 1
     };
 
@@ -262,7 +264,7 @@
     }
 
     function hasActiveFilters() {
-        return Boolean(state.query.trim() || state.sort !== 'last');
+        return Boolean(state.query.trim() || state.sort !== 'last' || state.media);
     }
 
     function updateResetVisibility() {
@@ -271,6 +273,7 @@
     }
 
     function matchThread(thread, terms) {
+        if (state.media === 'any' && !(thread.has_images || thread.has_links)) return false;
         if (!terms.length) return true;
         const haystack = `${thread.title || ''}\n${thread.author || ''}\n${thread.excerpt || ''}\n${thread.id || ''}`.toLowerCase();
         return terms.every((term) => haystack.includes(term));
@@ -280,7 +283,7 @@
         window.clearTimeout(searchTimer);
         updateResetVisibility();
 
-        if (!state.query.trim()) {
+        if (!state.query.trim() && !state.media) {
             state.filtered = null;
         } else {
             const terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -303,10 +306,12 @@
         window.clearTimeout(searchTimer);
         state.query = '';
         state.sort = 'last';
+        state.media = '';
         state.filtered = null;
 
         el.search.value = '';
         setSegment(el.sortFilter, 'sort', 'last');
+        setSegment(el.mediaFilter, 'media', '');
         updateResetVisibility();
 
         if (!silent) {
@@ -367,6 +372,15 @@
             state.sorted = sortThreads(state.threads, state.sort);
             setSegment(el.sortFilter, 'sort', state.sort);
             applyFilters({ immediate: true });
+        });
+
+        el.mediaFilter.addEventListener('click', (event) => {
+            const button = event.target.closest('.segment');
+            if (!button) return;
+            state.media = button.dataset.media || '';
+            setSegment(el.mediaFilter, 'media', state.media);
+            applyFilters({ immediate: true });
+            collapseFilterPanel();
         });
 
         el.resetFilters.addEventListener('click', () => {
