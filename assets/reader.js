@@ -4,9 +4,9 @@
     const PAGE_SIZE = 40;
     const numberFormat = new Intl.NumberFormat('zh-CN');
     const fmt = (value) => numberFormat.format(value);
-    const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
+    const URL_RE = /(?:https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|thread\.html\?id=\d+)/g;
     const IMAGE_RE = /https?:\/\/\S+?\.(?:jpe?g|png|gif|bmp|webp)/i;
-    const TRAILING_PUNCTUATION_RE = /[)\].,;:!?，。；：！？、]+$/u;
+    const TRAILING_PUNCTUATION_RE = /[)\].,;:!?]+$/;
 
     const threadId = (new URL(window.location.href).searchParams.get('id') || '').trim();
 
@@ -44,6 +44,9 @@
         dateDialogClear: document.getElementById('date-dialog-clear'),
         dateDialogCancel: document.getElementById('date-dialog-cancel'),
         dateDialogConfirm: document.getElementById('date-dialog-confirm'),
+        lightbox: document.getElementById('lightbox'),
+        lightboxImage: document.getElementById('lightbox-image'),
+        lightboxClose: document.getElementById('lightbox-close'),
         threadTitle: document.getElementById('thread-title'),
         threadSubtitle: document.getElementById('thread-subtitle'),
         threadMeta: document.getElementById('thread-meta')
@@ -91,6 +94,9 @@
             const url = match.replace(TRAILING_PUNCTUATION_RE, '');
             const tail = match.slice(url.length);
             if (!url) return match;
+            if (url.startsWith('thread.html')) {
+                return `<a href="${url}">${url}</a>${tail}`;
+            }
             return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
         });
     }
@@ -150,10 +156,28 @@
         const fullTime = post.time || '';
         const date = String(post.time || '').slice(0, 10);
         const content = post.content || '';
+        const images = Array.isArray(post.images) ? post.images : [];
+        const recovered = images.filter((image) => image && image.local);
+        const missing = images.filter((image) => image && !image.local);
 
-        const textHtml = content
+        let textHtml = content.trim()
             ? `<div class="post-text">${textToHtml(content)}</div>`
-            : '<div class="post-text post-text--empty">（此楼没有正文）</div>';
+            : '';
+
+        let imagesHtml = '';
+        if (recovered.length) {
+            imagesHtml += `<div class="post-images">${recovered.map((image) => `<button type="button" class="post-image" data-full="${escapeHtml(image.local)}" aria-label="查看第 ${floor} 楼图片大图"><img src="${escapeHtml(image.local)}" alt="第 ${floor} 楼图片" loading="lazy" decoding="async"></button>`).join('')}</div>`;
+        }
+        if (missing.length) {
+            const links = missing.map((image, index) => {
+                const label = missing.length > 1 ? `原链接 ${index + 1}` : '原链接';
+                return `<a href="${escapeHtml(image.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+            }).join(' · ');
+            imagesHtml += `<p class="image-missing">图片未找回${missing.length > 1 ? `（${missing.length}）` : ''} · ${links}</p>`;
+        }
+        if (!textHtml && !imagesHtml) {
+            textHtml = '<div class="post-text post-text--empty">（此楼没有正文）</div>';
+        }
 
         const comments = state.commentMap.get(post.id) || [];
         const commentsHtml = comments.length
@@ -175,6 +199,7 @@
                         ${isOpPost(post) ? '<span class="op-tag">楼主</span>' : ''}
                     </header>
                     ${textHtml}
+                    ${imagesHtml}
                     ${commentsHtml}
                 </div>
             </div>
@@ -559,6 +584,28 @@
         el.toTop?.classList.toggle('is-visible', window.scrollY > 600);
     }
 
+    function openLightbox(button) {
+        if (!el.lightbox || !button) return;
+        const full = button.dataset.full;
+        if (!full) return;
+        el.lightboxImage.src = full;
+        el.lightboxImage.alt = button.querySelector('img')?.alt || '楼层图片';
+        if (typeof el.lightbox.showModal === 'function') {
+            el.lightbox.showModal();
+        } else {
+            el.lightbox.setAttribute('open', '');
+        }
+    }
+
+    function closeLightbox() {
+        if (!el.lightbox) return;
+        if (el.lightbox.open && typeof el.lightbox.close === 'function') {
+            el.lightbox.close();
+        } else {
+            el.lightbox.removeAttribute('open');
+        }
+    }
+
     function findFloor(floors, target) {
         let low = 0;
         let high = floors.length - 1;
@@ -721,6 +768,18 @@
                 event.preventDefault();
                 el.pageGo.click();
             }
+        });
+
+        el.postList.addEventListener('click', (event) => {
+            const button = event.target.closest('.post-image');
+            if (button) openLightbox(button);
+        });
+        el.lightboxClose?.addEventListener('click', closeLightbox);
+        el.lightbox?.addEventListener('click', (event) => {
+            if (event.target === el.lightbox) closeLightbox();
+        });
+        el.lightbox?.addEventListener('close', () => {
+            el.lightboxImage?.removeAttribute('src');
         });
     }
 
